@@ -19,7 +19,8 @@ CREATE TABLE registrations (
     id SERIAL PRIMARY KEY,
     event_id INTEGER NOT NULL REFERENCES events(id),
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL
+    email VARCHAR(255) NOT NULL,
+    cancelled_at TIMESTAMPTZ
 );
 
 INSERT INTO registrations (event_id, name, email)
@@ -27,3 +28,17 @@ SELECT id, 'Jan Kowalski', 'jan.kowalski@example.com'
 FROM events
 ORDER BY id
 LIMIT 1;
+
+CREATE TABLE registration_history (
+    id SERIAL PRIMARY KEY,
+    registration_id INTEGER NOT NULL REFERENCES registrations(id),
+    action VARCHAR(20) NOT NULL CHECK (action IN ('created', 'updated', 'cancelled')),
+    changed_by VARCHAR(100) NOT NULL,
+    changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL
+);
+
+INSERT INTO registration_history (registration_id, action, changed_by, name, email)
+SELECT id, 'created', 'system', name, email
+FROM registrations;

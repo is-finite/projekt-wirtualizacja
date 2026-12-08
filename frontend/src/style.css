@@ -152,3 +152,22 @@ button.secondary {
 .error {
   color: #b42318;
 }
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: white;
+  border: 1px solid #d8dee6;
+  margin-top: 20px;
+}
+
+.history-table th,
+.history-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #d8dee6;
+}
+
+.history-table th {
+  color: #5b6675;
+}

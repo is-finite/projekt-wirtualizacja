@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historia zapisu – Wydarzenia i zapisy</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back-link" href="index.html">Wszystkie wydarzenia</a>
+      <h1>Historia zapisu</h1>
+
+      <form id="history-form">
+        <label
+          >Numer zapisu
+          <input id="registration-id" type="number" min="1" required />
+        </label>
+        <button type="submit">Pokaż historię</button>
+      </form>
+
+      <p id="message" class="message"></p>
+
+      <table id="history-table" class="history-table" hidden>
+        <thead>
+          <tr>
+            <th>Kiedy</th>
+            <th>Kto</th>
+            <th>Akcja</th>
+            <th>Imię i nazwisko</th>
+            <th>E-mail</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+
+    <script>
+      const API = "http://localhost:8000";
+      const ACTIONS = {
+        created: "Utworzenie",
+        updated: "Zmiana",
+        cancelled: "Anulowanie",
+      };
+
+      const form = document.getElementById("history-form");
+      const idInput = document.getElementById("registration-id");
+      const message = document.getElementById("message");
+      const table = document.getElementById("history-table");
+      const tbody = table.querySelector("tbody");
+
+      function showMessage(text, type) {
+        message.textContent = text;
+        message.className = `message ${type}`;
+      }
+
+      async function showHistory(id) {
+        table.hidden = true;
+        tbody.replaceChildren();
+        showMessage("Ładowanie historii…", "");
+
+        try {
+          const response = await fetch(
+            `${API}/api/registrations/${id}/history`,
+          );
+
+          if (response.status === 404) {
+            showMessage(`Nie ma zapisu o numerze ${id}.`, "error");
+            return;
+          }
+          if (!response.ok) {
+            showMessage("Nie udało się pobrać historii.", "error");
+            return;
+          }
+
+          const entries = await response.json();
+          for (const entry of entries) {
+            const row = document.createElement("tr");
+            const cells = [
+              new Date(entry.changed_at).toLocaleString("pl-PL"),
+              entry.changed_by,
+              ACTIONS[entry.action] ?? entry.action,
+              entry.name,
+              entry.email,
+            ];
+            for (const value of cells) {
+              const td = document.createElement("td");
+              td.textContent = value;
+              row.append(td);
+            }
+            tbody.append(row);
+          }
+
+          showMessage("", "");
+          table.hidden = false;
+        } catch {
+          showMessage("Nie udało się połączyć z backendem.", "error");
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        history.replaceState(null, "", `?id=${idInput.value}`);
+        showHistory(idInput.value);
+      });
+
+      const startId = new URLSearchParams(location.search).get("id");
+      if (startId) {
+        idInput.value = startId;
+        showHistory(startId);
+      }
+    </script>
+  </body>
+</html>

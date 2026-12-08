@@ -38,9 +38,14 @@
               >Numer zapisu
               <input id="registration-id" type="number" min="1" required />
             </label>
+            <label
+              >Kto anuluje
+              <input id="cancel-user" maxlength="100" placeholder="anonim" />
+            </label>
             <button type="submit" class="secondary">Anuluj zapis</button>
             <p id="cancel-message" class="message" aria-live="polite"></p>
           </form>
+          <p><a id="history-link" href="history.html">Historia zapisu</a></p>
         </section>
       </div>
     </main>
@@ -53,6 +58,7 @@
       const eventSection = document.getElementById("event");
       const message = document.getElementById("message");
       const forms = document.getElementById("forms");
+      const historyLink = document.getElementById("history-link");
 
       function makeElement(tag, className, text) {
         const el = document.createElement(tag);
@@ -127,6 +133,7 @@
           );
         }
       }
+
       // ---------- registration ----------
 
       const registrationForm = document.getElementById("registration-form");
@@ -147,7 +154,10 @@
             `${API}/api/events/${id}/registrations`,
             {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                "X-User": encodeURIComponent(payload.name),
+              },
               body: JSON.stringify(payload),
             },
           );
@@ -161,6 +171,7 @@
             );
             registrationForm.reset();
             document.getElementById("registration-id").value = registration.id;
+            historyLink.href = `history.html?id=${registration.id}`;
           } else if (response.status === 400) {
             showMessage(
               registrationMessage,
@@ -197,11 +208,15 @@
       cancelForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const registrationId = document.getElementById("registration-id").value;
+        const cancelUser = document.getElementById("cancel-user").value;
 
         try {
           const response = await fetch(
             `${API}/api/registrations/${registrationId}`,
-            { method: "DELETE" },
+            {
+              method: "DELETE",
+              headers: { "X-User": encodeURIComponent(cancelUser) },
+            },
           );
 
           if (response.ok) {
@@ -211,10 +226,11 @@
               "success",
             );
             cancelForm.reset();
+            historyLink.href = `history.html?id=${registrationId}`;
           } else if (response.status === 404) {
             showMessage(
               cancelMessage,
-              `Nie ma zapisu o numerze ${registrationId}. Sprawdź numer.`,
+              `Nie ma zapisu o numerze ${registrationId} albo został już anulowany.`,
               "error",
             );
           } else {
