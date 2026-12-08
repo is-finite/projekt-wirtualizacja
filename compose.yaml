@@ -56,6 +56,16 @@ services:
       backend:
         condition: service_healthy
 
+  tests:
+    build: ./tests
+    profiles: ["test"]
+    environment:
+      API_URL: http://backend:8000
+    networks:
+      - app_net
+    depends_on:
+      backend:
+        condition: service_healthy
 networks:
   app_net:
 
